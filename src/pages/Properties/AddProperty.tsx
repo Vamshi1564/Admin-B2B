@@ -49,7 +49,7 @@ const TABS = [
   "Annual Charges",
 ];
 
-export default function AdminAddProperty() {
+export default function () {
   const navigate = useNavigate();
   const { supplierId, id } = useParams();
   const isEditMode = !!id;

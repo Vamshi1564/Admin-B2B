@@ -13,7 +13,6 @@ import { useParams } from "react-router-dom";
 
 const inputClass =
 "h-9 text-sm rounded-lg bg-card border border-gray-300 focus:ring-1 focus:ring-blue-500 px-2";
-
 const selectClass =
   "h-9 rounded-lg bg-card border border-gray-300 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 px-2";
 
@@ -125,7 +124,7 @@ useEffect(() => {
     try {
       const res = await fetch(`${API_URL}/api/admin/user/${id}`);
       const data = await res.json();
-
+          
       setForm({
         companyName: data.company_name || "",
         firstName: data.contact_person?.split(" ")[0] || "",
@@ -632,12 +631,40 @@ const res = await fetch(url, {
 };
 
 export default function AdminUserForm() {
+  const { id } = useParams();
+
+  const [activeTab, setActiveTab] = useState<Role>("agent");
+
+  useEffect(() => {
+    if (!id) return;
+
+    const fetchUserRole = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/admin/user/${id}`);
+        const data = await res.json();
+
+        if (data.role === "supplier") {
+          setActiveTab("supplier");
+        } else {
+          setActiveTab("agent");
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchUserRole();
+  }, [id]);
+
   return (
     <AdminLayout>
       <div className="max-w-3xl mx-auto bg-card p-8 rounded-2xl shadow-xl border">
         <h2 className="text-2xl font-bold mb-6">Add New User</h2>
 
-        <Tabs defaultValue="agent">
+        <Tabs
+  value={activeTab}
+  onValueChange={(value) => setActiveTab(value as Role)}
+>
           <TabsList className="w-full flex bg-muted rounded-full p-1 mb-6">
             <TabsTrigger
               value="agent"
@@ -655,12 +682,12 @@ export default function AdminUserForm() {
           </TabsList>
 
           <TabsContent value="agent">
-            <UserForm role="agent" />
-          </TabsContent>
+  <UserForm role="agent" />
+</TabsContent>
 
-          <TabsContent value="supplier">
-            <UserForm role="supplier" />
-          </TabsContent>
+<TabsContent value="supplier">
+  <UserForm role="supplier" />
+</TabsContent>
         </Tabs>
       </div>
     </AdminLayout>
