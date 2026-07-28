@@ -84,6 +84,25 @@ const addEmail = () => {
   }));
 };
 
+const validatePincode = () => {
+  const country = form.country.trim().toLowerCase();
+  const pincode = form.pincode.trim();
+
+  if (!pincode) return "";
+
+  if (country === "india") {
+    if (!/^\d{6}$/.test(pincode)) {
+      return "Indian PIN code must be exactly 6 digits";
+    }
+  } else {
+    if (!/^[A-Za-z0-9\s-]{3,12}$/.test(pincode)) {
+      return "Enter a valid postal code";
+    }
+  }
+
+  return "";
+};
+
 const removeEmail = (index:number) => {
   const updated = [...form.emails];
   updated.splice(index,1);
@@ -171,6 +190,8 @@ const handleChange = (field: string, value: string) => {
   });
 };
 
+
+
 const handleSubmit = async (e: FormEvent) => {
   e.preventDefault();
 
@@ -192,6 +213,12 @@ const handleSubmit = async (e: FormEvent) => {
       newErrors[`mobile_${index}`] = "Duplicate mobile number";
     }
   });
+
+  const pincodeError = validatePincode();
+
+  if (pincodeError) {
+      newErrors.pincode = pincodeError;
+  }
 
   setErrors(newErrors);
 
@@ -581,12 +608,29 @@ const res = await fetch(url, {
 </div>
 
 <div>
-  <Label className="text-sm">Pincode</Label>
+ <Label className="text-sm">
+  {form.country?.trim().toLowerCase() === "india"
+    ? "PIN Code"
+    : "Postal Code"}
+</Label>
   <Input
-    className={inputClass}
-    value={form.pincode}
-    onChange={(e) => handleChange("pincode", e.target.value)}
+   className={inputClass}
+  maxLength={12}
+  placeholder={
+    form.country?.trim().toLowerCase() === "india"
+      ? "Enter 6-digit PIN Code"
+      : "Enter Postal Code"
+  }
+  value={form.pincode}
+  onChange={(e) =>
+    handleChange("pincode", e.target.value.toUpperCase())
+  }
   />
+  {errors.pincode && (
+  <p className="text-red-500 text-sm mt-1">
+    {errors.pincode}
+  </p>
+)}
 </div>
 
 <div>
