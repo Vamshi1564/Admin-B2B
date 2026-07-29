@@ -32,7 +32,12 @@ const [form, setForm] = useState({
   lastName: "",
   contactPerson: "",
   emails: [""],
-  mobiles: [""],
+  mobiles: [
+  {
+    countryCode: "+91",
+    number: "",
+  },
+],
 
   // addressLine1: "",
   // addressLine2: "",
@@ -53,7 +58,13 @@ const [form, setForm] = useState({
 const addMobile = () => {
   setForm((prev) => ({
     ...prev,
-    mobiles: [...prev.mobiles, ""],
+    mobiles: [
+      ...prev.mobiles,
+      {
+        countryCode: "+91",
+        number: "",
+      },
+    ],
   }));
 };
 
@@ -67,9 +78,13 @@ const removeMobile = (index: number) => {
   }));
 };
 
-const updateMobile = (index: number, value: string) => {
+const updateMobile = (
+  index: number,
+  field: "countryCode" | "number",
+  value: string
+) => {
   const updated = [...form.mobiles];
-  updated[index] = value;
+  updated[index][field] = value;
 
   setForm((prev) => ({
     ...prev,
@@ -151,7 +166,19 @@ useEffect(() => {
         lastName: data.contact_person?.split(" ")[1] || "",
         contactPerson: data.contact_person || "",
        emails: data.email ? data.email.split(",") : [""],
-        mobiles: data.mobile ? data.mobile.split(",") : [""],
+        mobiles:
+  data.mobile
+    ? data.mobile.split(",").map((mobile: string, index: number) => ({
+        countryCode:
+          data.country_code?.split(",")[index] || "+91",
+        number: mobile,
+      }))
+    : [
+        {
+          countryCode: "+91",
+          number: "",
+        },
+      ],
 
         // addressLine1: data.address_line1 || "",
         // addressLine2: data.address_line2 || "",
@@ -199,20 +226,26 @@ const handleSubmit = async (e: FormEvent) => {
 
   const newErrors: any = {};
 
-  form.mobiles.forEach((mob, index) => {
-    if (!mob.trim()) {
-      newErrors[`mobile_${index}`] = "Mobile number required";
-      return;
-    }
+form.mobiles.forEach((mob, index) => {
+  if (!mob.number.trim()) {
+    newErrors[`mobile_${index}`] = "Mobile number required";
+    return;
+  }
 
-    if (!/^\d{10}$/.test(mob)) {
-      newErrors[`mobile_${index}`] = "Mobile must be 10 digits";
-    }
+  if (!/^\d{10,15}$/.test(mob.number)) {
+    newErrors[`mobile_${index}`] = "Invalid mobile number";
+  }
 
-    if (form.mobiles.indexOf(mob) !== index) {
-      newErrors[`mobile_${index}`] = "Duplicate mobile number";
-    }
-  });
+  if (
+    form.mobiles.findIndex(
+      (m) =>
+        m.countryCode === mob.countryCode &&
+        m.number === mob.number
+    ) !== index
+  ) {
+    newErrors[`mobile_${index}`] = "Duplicate mobile number";
+  }
+});
 
   const pincodeError = validatePincode();
 
@@ -227,7 +260,12 @@ const handleSubmit = async (e: FormEvent) => {
     return;
   }
 
-  const cleanedMobiles = form.mobiles.filter(m => m.trim() !== "");
+const cleanedMobiles = form.mobiles
+  .filter((m) => m.number.trim() !== "")
+  .map((m) => ({
+    country_code: m.countryCode,
+    mobile: m.number,
+  }));
 
 //  if (
 //   (role === "supplier" && !form.companyName) ||
@@ -424,53 +462,64 @@ const res = await fetch(url, {
 <div>
   <Label>Mobile Number</Label>
 
-  {form.mobiles.map((mob, index) => (
-    <div key={index} className="mb-2">
+{form.mobiles.map((mob, index) => (
+  <div key={index} className="mb-2">
 
-     <div className="flex gap-2 mt-1">
+    <div className="flex gap-2 mt-1">
 
-        <Input
-          value={mob}
-          maxLength={10}
-          type="tel"
-          className={`${inputClass} ${
-            errors[`mobile_${index}`] ? "border-red-500" : ""
-          }`}
-          onChange={(e) =>
-            updateMobile(index, e.target.value.replace(/\D/g, ""))
-          }
-        />
+      <Input
+        className={`${inputClass} w-16`}
+        placeholder="+91"
+        value={mob.countryCode}
+        onChange={(e) =>
+          updateMobile(index, "countryCode", e.target.value)
+        }
+      />
 
-        {index === form.mobiles.length - 1 && (
-          <button
-            type="button"
-            onClick={addMobile}
-            className="px-2 rounded bg-green-500 text-white text-xs"
-          >
-             +
-          </button>
-        )}
+      <Input
+        className={`flex-1 ${inputClass} ${
+          errors[`mobile_${index}`] ? "border-red-500" : ""
+        }`}
+        value={mob.number}
+        maxLength={15}
+        type="tel"
+        onChange={(e) =>
+          updateMobile(
+            index,
+            "number",
+            e.target.value.replace(/\D/g, "")
+          )
+        }
+      />
 
-        {form.mobiles.length > 1 && (
-          <button
-            type="button"
-            onClick={() => removeMobile(index)}
-            className="px-2 rounded bg-red-500 text-white text-xs"
-          >
-            -
-          </button>
-        )}
-
-      </div>
-
-      {errors[`mobile_${index}`] && (
-        <p className="text-red-500 text-sm mt-1">
-          {errors[`mobile_${index}`]}
-        </p>
+      {index === form.mobiles.length - 1 && (
+        <button
+          type="button"
+          onClick={addMobile}
+          className="px-2 rounded bg-green-500 text-white text-xs"
+        >
+          +
+        </button>
       )}
 
+      {form.mobiles.length > 1 && (
+        <button
+          type="button"
+          onClick={() => removeMobile(index)}
+          className="px-2 rounded bg-red-500 text-white text-xs"
+        >
+          -
+        </button>
+      )}
     </div>
-  ))}
+
+    {errors[`mobile_${index}`] && (
+      <p className="text-red-500 text-sm mt-1">
+        {errors[`mobile_${index}`]}
+      </p>
+    )}
+  </div>
+))}
 </div>
 
 </div>

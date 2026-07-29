@@ -166,16 +166,23 @@ export default function UserDetails() {
             }
           />
 
-          <Info
-            label="Mobile Numbers"
-            value={
-              user.mobile
-                ? user.mobile.split(",").map((m: string, i: number) => (
-                    <div key={i}>{m}</div>
-                  ))
-                : "-"
-            }
-          />
+        <Info
+  label="Mobile Numbers"
+  value={
+    user.mobile
+      ? user.mobile.split(",").map((mobile: string, i: number) => {
+          const countryCode =
+            user.country_code?.split(",")[i] || "";
+
+          return (
+            <div key={i}>
+              {countryCode} {mobile}
+            </div>
+          );
+        })
+      : "-"
+  }
+/>
 
 
 
