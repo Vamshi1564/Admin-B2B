@@ -98,25 +98,6 @@ const addEmail = () => {
   }));
 };
 
-const validatePincode = () => {
-  const country = form.country.trim().toLowerCase();
-  const pincode = form.pincode.trim();
-
-  if (!pincode) return "";
-
-  if (country === "india") {
-    if (!/^\d{6}$/.test(pincode)) {
-      return "Indian PIN code must be exactly 6 digits";
-    }
-  } else {
-    if (!/^[A-Za-z0-9\s-]{3,12}$/.test(pincode)) {
-      return "Enter a valid postal code";
-    }
-  }
-
-  return "";
-};
-
 const removeEmail = (index:number) => {
   const updated = [...form.emails];
   updated.splice(index,1);
@@ -225,37 +206,33 @@ const handleSubmit = async (e: FormEvent) => {
 
   const newErrors: any = {};
 
-form.mobiles.forEach((mob, index) => {
-  if (!mob.number.trim()) {
-    newErrors[`mobile_${index}`] = "Mobile number required";
-    return;
+  if (!form.companyName.trim()) {
+    newErrors.companyName = role === "agent" ? "Agent name is required" : "Supplier name is required";
   }
 
-  if (!/^\d{10,15}$/.test(mob.number)) {
-    newErrors[`mobile_${index}`] = "Invalid mobile number";
+  if (!form.mobiles[0]?.number.trim()) {
+    newErrors.mobile_0 = "Mobile number required";
+  } else if (!/^\d{10,15}$/.test(form.mobiles[0].number)) {
+    newErrors.mobile_0 = "Invalid mobile number";
   }
 
-  if (
-    form.mobiles.findIndex(
-      (m) =>
-        m.countryCode === mob.countryCode &&
-        m.number === mob.number
-    ) !== index
-  ) {
-    newErrors[`mobile_${index}`] = "Duplicate mobile number";
+  if (role === "agent" && !form.agentType) {
+    newErrors.agentType = "Agent type is required";
   }
-});
 
-  const pincodeError = validatePincode();
+  const resolvedSupplierType =
+    form.supplierType === "Others"
+      ? form.otherSupplierType.trim()
+      : form.supplierType.trim();
 
-  if (pincodeError) {
-      newErrors.pincode = pincodeError;
+  if (role === "supplier" && !resolvedSupplierType) {
+    newErrors.supplierType = "Supplier type is required";
   }
 
   setErrors(newErrors);
 
   if (Object.keys(newErrors).length > 0) {
-    toast.error("Fix mobile errors");
+    toast.error(newErrors[Object.keys(newErrors)[0]]);
     return;
   }
 
@@ -350,7 +327,7 @@ const res = await fetch(url, {
  <div className="grid grid-cols-5 gap-3">
 
   <div className="col-span-2">
-    <Label>Property Name</Label>
+    <Label>Supplier Name</Label>
     <Input
       className={inputClass}
       value={form.companyName}
@@ -385,7 +362,7 @@ const res = await fetch(url, {
 <div className="grid grid-cols-5 gap-3">
 
   <div className="col-span-2">
-    <Label>Travel Agency Name</Label>
+      <Label>Agent Name</Label>
     <Input
       className={inputClass}
       value={form.companyName}
@@ -427,7 +404,7 @@ const res = await fetch(url, {
     <div key={index} className="flex gap-2 mt-1">
 
       <Input
-        type="email"
+        type="text"
         className={inputClass}
         value={email}
         onChange={(e) => updateEmail(index, e.target.value)}
@@ -570,7 +547,6 @@ const res = await fetch(url, {
       className={`${inputClass} w-56`}
       value={form.agentType}
       onChange={(e) => handleChange("agentType", e.target.value)}
-      required
     >
       <option value="">Select Agent Type</option>
       <option value="Domestic">Domestic</option>
@@ -607,7 +583,6 @@ const res = await fetch(url, {
               handleChange("gstNumber", e.target.value)
             }
             disabled={form.gstApplicable === "no"}
-            required={form.gstApplicable === "yes"}
           />
         </div>
       </div>
@@ -674,11 +649,6 @@ const res = await fetch(url, {
     handleChange("pincode", e.target.value.toUpperCase())
   }
   />
-  {errors.pincode && (
-  <p className="text-red-500 text-sm mt-1">
-    {errors.pincode}
-  </p>
-)}
 </div>
 
 <div>
