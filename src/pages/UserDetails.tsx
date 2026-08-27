@@ -10,6 +10,9 @@ export default function UserDetails() {
   const { id } = useParams();
   const [user, setUser] = useState<any>(null);
   const [generatedPassword, setGeneratedPassword] = useState("");
+  const [showEmailPrompt, setShowEmailPrompt] = useState(false);
+  const [approvalEmail, setApprovalEmail] = useState("");
+  const [approvalError, setApprovalError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,34 +26,50 @@ export default function UserDetails() {
     loadUser();
   }, [id]);
 
-  // ✅ APPROVE USER (ONLY STATUS UPDATE)
-  const approveUser = async () => {
-    await fetch(`${API_URL}/api/admin/update-status/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "approved" }),
-    });
+  const completeApproval = async (email?: string) => {
+    setApprovalError("");
 
-    setUser((prev: any) => ({
-      ...prev,
-      status: "approved",
-    }));
-  };
-
-  // ✅ GENERATE PASSWORD (SEPARATE ACTION)
-  const generatePassword = async () => {
     const res = await fetch(`${API_URL}/api/admin/approve/${id}`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(email ? { email } : {}),
     });
 
     const data = await res.json();
 
-    setGeneratedPassword(data.password);
+    if (!res.ok) {
+      setApprovalError(data.message || "Unable to approve user");
+      return;
+    }
 
+    setGeneratedPassword(data.password);
+    setShowEmailPrompt(false);
     setUser((prev: any) => ({
       ...prev,
+      status: "approved",
       admin_password: data.password,
+      email: prev.email || email,
     }));
+  };
+
+  // Approving now also generates the password and sends the credentials.
+  const approveUser = async () => {
+    const currentEmail = user.email
+      ?.split(",")
+      .map((email: string) => email.trim())
+      .find(Boolean);
+
+    if (!currentEmail) {
+      setShowEmailPrompt(true);
+      return;
+    }
+
+    await completeApproval();
+  };
+
+  // ✅ GENERATE PASSWORD (SEPARATE ACTION)
+  const generatePassword = async () => {
+    await approveUser();
   };
 
   // ❌ REJECT USER
@@ -254,6 +273,32 @@ export default function UserDetails() {
           </Button>
 
         </div>
+
+        {showEmailPrompt && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3">
+            <p className="text-sm font-medium text-amber-900">
+              An email address is required to approve this user and send their login credentials.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                value={approvalEmail}
+                onChange={(event) => setApprovalEmail(event.target.value)}
+                placeholder="Enter email address"
+                className="h-10 flex-1 rounded-md border border-amber-300 bg-white px-3 text-sm"
+              />
+              <Button
+                type="button"
+                onClick={() => completeApproval(approvalEmail.trim())}
+              >
+                Save Email & Approve
+              </Button>
+            </div>
+            {approvalError && (
+              <p className="text-sm text-red-600">{approvalError}</p>
+            )}
+          </div>
+        )}
 
       </Card>
     </AdminLayout>

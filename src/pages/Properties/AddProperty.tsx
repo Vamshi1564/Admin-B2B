@@ -57,6 +57,9 @@ export default function () {
   const [submitting, setSubmitting] = useState(false);
   const [showCancelPopup, setShowCancelPopup] = useState(false);
   const [propertyDraftId, setPropertyDraftId] = useState<number | null>(null);
+  const [propertySupplierId, setPropertySupplierId] = useState<string | null>(
+    supplierId || null,
+  );
   const [amenities, setAmenities] = useState<string[]>([]);
   const location = useLocation();
   const [propertyStatus, setPropertyStatus] = useState("");
@@ -182,6 +185,9 @@ console.log("CHECKIN FROM API", data.checkin);
       setPropertyDraftId(data.property?.id);
 
       const property = data.property || {};
+      setPropertySupplierId(
+        property.supplier_id ? String(property.supplier_id) : null,
+      );
 setPropertyStatus(property.status || "Pending");
       setForm((prev) => ({
         ...prev,
@@ -257,7 +263,7 @@ setPropertyStatus(property.status || "Pending");
         },
       );
 
-      setCancellationRules(data.cancellation_rules || []);
+      setCancellationRules(data.cancellationRules || data.cancellation_rules || []);
 
       setCheckinData(data.checkin || {});
 
@@ -484,7 +490,7 @@ setStaff(formattedStaff);
 
 
       setAnnualCharges(
-        data.annual_charges?.[0] || {
+        data.annualCharges || data.annual_charges?.[0] || {
           maintenance_amount: "",
           maintenance_note: "",
           service_amount: "",
@@ -506,7 +512,7 @@ setStaff(formattedStaff);
       loadDraft();
     }
   }, [supplierId, id]);
-  const handleChange = (key: string, value: string) => {
+  const handleChange = (key: string, value: any) => {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -612,38 +618,12 @@ const [deletedImageIds, setDeletedImageIds] = useState<number[]>([]);
     extra_note: "",
   });
 
-  // ✅ ADD HERE 👇👇👇
   const validateTab = () => {
-    // TAB 0 → Overview
-    if (activeTab === 0) {
-      if (!form.name) return "Property name is required";
-    }
-
-    // TAB 2 → Rooms
-    if (activeTab === 2) {
-      if (!rooms.length) return "Add at least one room";
-    }
-
-    // TAB 6 → Bank
-    if (activeTab === 6) {
-      if (!bankDetails[0]?.account_holder)
-        return "Account holder name required";
-    }
-
-    return null;
+    return form.name.trim() ? null : "Property name is required";
   };
 
   const validateAll = () => {
     if (!form.name) return { tab: 0, msg: "Enter property name" };
-    // if (!form.category) return { tab: 0, msg: "Select category" };
-    // if (!form.state) return { tab: 0, msg: "Select state" };
-    // if (!form.city) return { tab: 0, msg: "Select city" };
-
-    if (!rooms.length) return { tab: 2, msg: "Add rooms" };
-
-    if (!bankDetails[0]?.account_holder)
-      return { tab: 6, msg: "Enter bank details" };
-
     return null;
   };
 
@@ -825,7 +805,9 @@ const saveAndContinue = async () => {
     return;
   }
 
-  await saveDraft();
+  const saved = await saveDraft();
+
+  if (!saved) return;
 
   if (activeTab < TABS.length - 1) {
     setActiveTab((prev) => prev + 1);
@@ -843,14 +825,21 @@ const saveAndContinue = async () => {
     }
   };
 
- const saveDraft = async () => {
+ const saveDraft = async (): Promise<boolean> => {
+  const validationError = validateTab();
+  if (validationError) {
+    toast.error(validationError);
+    return false;
+  }
+
   try {
     const formData = new FormData();
 
     formData.append("form", JSON.stringify(form));
 
-    if (supplierId) {
-      formData.append("supplier_id", String(supplierId));
+    const currentSupplierId = supplierId || propertySupplierId;
+    if (currentSupplierId) {
+      formData.append("supplier_id", String(currentSupplierId));
     }
 
     formData.append("rooms", JSON.stringify(rooms));
@@ -1002,16 +991,18 @@ const saveAndContinue = async () => {
     const data = await res.json();
 
     if (!res.ok) {
-      toast.error(data.message);
-      return;
+      toast.error(data.message || "Draft save failed");
+      return false;
     }
 
     setPropertyDraftId(data.propertyId);
 
     toast.success("Draft saved");
+    return true;
   } catch (err) {
     console.error(err);
     toast.error("Draft save failed");
+    return false;
   }
 };
 
@@ -1048,7 +1039,7 @@ const submitProperty = async () => {
 
     });
 
-    formData.append("supplier_id", String(supplierId));
+    formData.append("supplier_id", String(supplierId || propertySupplierId || ""));
 
     formData.append(
       "contacts",
@@ -1291,7 +1282,6 @@ else if (propertyDraftId) {
 
       setForm((prev) => ({
         ...prev,
-        name: data.company_name,
         category: data.category, // ✅ auto fill
         city: data.city, // optional
         state: data.state,

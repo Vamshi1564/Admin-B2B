@@ -74,17 +74,6 @@ const PropertyDetails = ({
     fetchStates();
   }, []);
 
-  useEffect(() => {
-    if (!form.name && form.supplier_id) {
-      fetch(`${API_URL}/api/admin/supplier/${form.supplier_id}`)
-        .then((res) => res.json())
-        .then((data) => {
-          handleChange("name", data.company_name);
-        });
-    }
-  }, []);
-
-  //change by navya
   return (
     <>
       {/* OVERVIEW HEADER */}
@@ -105,7 +94,17 @@ const PropertyDetails = ({
             {/* FORM */}
             <div className="space-y-4">
               <div className="grid md:grid-cols-4 gap-4">
-                {/* PROPERTY NAME */}
+                <div className="md:col-span-4 space-y-2">
+                  <label className="text-sm font-semibold">
+                    Property Name <span className="text-red-600">*</span>
+                  </label>
+                  <Input
+                    value={form.name || ""}
+                    onChange={(e) => handleChange("name", e.target.value)}
+                    className="h-12 rounded-xl bg-white border border-gray-300"
+                    placeholder="Enter property name"
+                  />
+                </div>
 
                 {/* FILE */}
 
